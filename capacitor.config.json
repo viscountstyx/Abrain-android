@@ -1,0 +1,13 @@
+{
+  "appId": "com.abrain.app",
+  "appName": "ABrain",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "Filesystem": {
+      "iosScheme": "ionic"
+    }
+  }
+}

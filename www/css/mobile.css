@@ -1,0 +1,198 @@
+/**
+ * mobile.css — Android-specific overrides for ABrain.
+ *
+ * Loaded after style.css. Targets touch UX, responsive layout,
+ * and Android viewport quirks.
+ */
+
+/* ── Prevent text-size inflation on orientation change ──────────────── */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* ── Safe area insets (notch / gesture bar) ─────────────────────────── */
+body {
+  padding-top:    env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left:   env(safe-area-inset-left);
+  padding-right:  env(safe-area-inset-right);
+  overscroll-behavior: none;
+}
+
+/* ── Prevent callouts / selection on long-press ─────────────────────── */
+body, svg, canvas, .tool-btn, .icon-btn, .status-btn, .chip {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+/* Allow selection inside text inputs */
+input, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ── Touch-friendly tap targets (minimum 44px) ──────────────────────── */
+.tool-btn, .icon-btn, .status-btn {
+  min-height: 44px;
+  min-width:  44px;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+/* ── Sidebar: hidden by default on mobile, shown via toggle ─────────── */
+@media (max-width: 768px) {
+  #app {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    height: 100vh;
+  }
+
+  /* Sidebar slides off-screen by default */
+  #sidebar {
+    position: fixed;
+    left: -320px;
+    top: 0;
+    bottom: 0;
+    width: 300px;
+    z-index: 200;
+    transition: left 0.25s ease;
+    overflow-y: auto;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  #sidebar.sidebar--open {
+    left: 0;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+  }
+
+  /* Dim overlay behind open sidebar */
+  #sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 199;
+  }
+  #sidebar-overlay.active {
+    display: block;
+  }
+
+  /* Hide desktop sidebar resizer handle */
+  #sidebar-resizer {
+    display: none;
+  }
+
+  /* Agenda: hidden by default, toggled via settings */
+  #agenda-panel {
+    display: none;
+  }
+  #agenda-panel.agenda--visible {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: min(300px, 85vw);
+    z-index: 200;
+    overflow-y: auto;
+    box-shadow: -4px 0 24px rgba(0,0,0,0.5);
+    padding-top: env(safe-area-inset-top);
+  }
+  #agenda-resizer {
+    display: none;
+  }
+
+  /* Main canvas fills full screen */
+  #canvas-area {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Toolbar: make it scrollable on narrow screens */
+  #canvas-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 8px;
+    gap: 4px;
+  }
+
+  /* Show hamburger menu button */
+  #btn-sidebar-toggle {
+    display: flex;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  /* Search input: grow to fill available space but shrink gracefully */
+  #search-wrap {
+    flex: 1 1 120px;
+    min-width: 80px;
+  }
+  #search-input {
+    width: 100%;
+  }
+}
+
+/* ── Desktop: hide hamburger (sidebar always visible) ───────────────── */
+@media (min-width: 769px) {
+  #btn-sidebar-toggle {
+    display: none;
+  }
+  #sidebar-overlay {
+    display: none !important;
+  }
+}
+
+/* ── Modal: full-screen on very small devices ───────────────────────── */
+@media (max-width: 600px) {
+  .modal.modal--node,
+  .modal.modal--settings {
+    max-width: 100%;
+    width: 100%;
+    max-height: 95vh;
+    border-radius: var(--radius-sm);
+    overflow-y: auto;
+  }
+
+  /* Stack the two-column detail panel into one column */
+  #detail-content {
+    flex-direction: column;
+  }
+}
+
+/* ── D3 mind map: touch interaction ─────────────────────────────────── */
+/* Prevent browser handling of touch gestures that conflict with D3 zoom */
+#mindmap-svg {
+  touch-action: none;
+}
+
+/* Long-press hint shown briefly on first visit */
+#touch-hint {
+  position: fixed;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 8px 16px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: 300;
+  white-space: nowrap;
+}
+#touch-hint.visible {
+  opacity: 1;
+}

@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ABrain</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/mobile.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       LAYOUT: left sidebar | centre canvas
+  ════════════════════════════════════════════════════════════════ -->
+
+  <div id="app">
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar">
+
+      <!-- Map list -->
+      <div id="map-list-panel">
+        <div class="panel-header">
+          <span class="panel-title">Maps</span>
+          <button id="btn-new-map" class="icon-btn" title="New map">＋</button>
+        </div>
+        <ul id="map-list"></ul>
+      </div>
+
+
+      <!-- Tasks section -->
+      <section id="tasks-section">
+        <div class="panel-header tasks-section-header">
+          <span class="panel-title">Tasks</span>
+          <button id="btn-tasks-refresh" class="icon-btn" title="Refresh Jira &amp; Calendar">↺</button>
+        </div>
+
+        <!-- Todos subsection -->
+        <div class="tasks-subsection">
+          <div class="tasks-sub-header" data-key="todos">
+            <span class="tasks-sub-title">Todos</span>
+            <span class="tasks-sub-count" id="todos-count"></span>
+            <span class="tasks-sub-arrow">▾</span>
+          </div>
+          <div class="tasks-sub-body" id="todos-body">
+            <div class="todo-add-row">
+              <input id="todo-add-input" type="text" placeholder="Add a task…" autocomplete="off" />
+              <select id="todo-add-recur" title="Recurrence">
+                <option value="none">Once</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+            <div id="todo-list"></div>
+            <div class="section-resizer" id="todo-list-resizer"></div>
+          </div>
+        </div>
+
+        <!-- Jira subsection -->
+        <div class="tasks-subsection">
+          <div class="tasks-sub-header" data-key="jira">
+            <span class="tasks-sub-title">Jira</span>
+            <span class="tasks-sub-count" id="jira-count"></span>
+            <span class="sync-status" id="jira-sync-status"></span>
+            <span class="tasks-sub-arrow">▾</span>
+          </div>
+          <div class="tasks-sub-body" id="jira-body">
+            <div id="jira-list"></div>
+            <div class="section-resizer" id="jira-list-resizer"></div>
+          </div>
+        </div>
+
+        <!-- Calendar subsection -->
+        <div class="tasks-subsection">
+          <div class="tasks-sub-header" data-key="cal">
+            <span class="tasks-sub-title">Calendar</span>
+            <span class="tasks-sub-count" id="cal-count"></span>
+            <span class="sync-status" id="cal-sync-status"></span>
+            <span class="tasks-sub-arrow">▾</span>
+          </div>
+          <div class="tasks-sub-body" id="cal-body">
+            <div id="cal-list"></div>
+            <div class="section-resizer" id="cal-list-resizer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recently visited -->
+      <section id="recent-section">
+        <div class="panel-header">
+          <span class="panel-title">Recent</span>
+        </div>
+        <div id="recent-list"></div>
+      </section>
+
+      <div id="sidebar-resizer" class="col-resizer col-resizer--right"></div>
+    </aside>
+
+    <!-- CENTRE CANVAS -->
+    <main id="canvas-area">
+      <div id="canvas-toolbar">
+        <button id="btn-sidebar-toggle" class="tool-btn" title="Toggle sidebar">☰</button>
+        <button id="btn-zoom-in"  class="tool-btn" title="Zoom in">＋</button>
+        <button id="btn-zoom-out" class="tool-btn" title="Zoom out">－</button>
+        <button id="btn-zoom-fit" class="tool-btn" title="Fit to screen">⊡</button>
+        <span class="toolbar-sep"></span>
+
+        <!-- Search -->
+        <div id="search-wrap">
+          <input id="search-input" type="search" placeholder="Search nodes… (Ctrl+F)" autocomplete="off" />
+          <button id="btn-filter-toggle" class="tool-btn" title="Toggle filters">⊟</button>
+          <div id="search-results"></div>
+        </div>
+
+        <span class="toolbar-sep"></span>
+        <button id="btn-export-json" class="tool-btn" title="Export JSON">JSON</button>
+        <button id="btn-export-md"   class="tool-btn" title="Export Markdown">MD</button>
+        <button id="btn-export-png"  class="tool-btn" title="Export PNG image">PNG</button>
+        <span class="toolbar-sep"></span>
+        <button id="btn-show-hidden" class="tool-btn" title="Show hidden nodes">👁 Hidden</button>
+        <span class="toolbar-sep"></span>
+        <button id="btn-open-settings" class="tool-btn" title="Settings">⚙</button>
+      </div>
+
+      <!-- Filter bar (shown when toggled) -->
+      <div id="filter-bar" class="hidden">
+        <div class="filter-group">
+          <span class="filter-label">Status</span>
+          <div id="filter-status" class="filter-chips">
+            <button class="chip active" data-filter-status="">All</button>
+            <button class="chip" data-filter-status="started">Started</button>
+            <button class="chip" data-filter-status="blocked">Blocked</button>
+            <button class="chip" data-filter-status="paused">Paused</button>
+            <button class="chip" data-filter-status="resolved">Resolved</button>
+            <button class="chip" data-filter-status="none">Unset</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Priority</span>
+          <div id="filter-priority" class="filter-chips">
+            <button class="chip active" data-filter-priority="">All</button>
+            <button class="chip" data-filter-priority="high">High</button>
+            <button class="chip" data-filter-priority="medium">Medium</button>
+            <button class="chip" data-filter-priority="low">Low</button>
+          </div>
+        </div>
+      </div>
+
+      <svg id="mindmap-svg">
+        <g id="mindmap-root"></g>
+      </svg>
+
+      <!-- Empty state overlay (shown when active map has no nodes beyond root) -->
+      <div id="empty-state" class="hidden">
+        <div class="empty-state-inner">
+          <p>This map is empty.</p>
+          <button id="btn-add-root-node">＋ Add your first thought</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT AGENDA PANEL -->
+    <aside id="agenda-panel">
+      <div id="agenda-resizer" class="col-resizer col-resizer--left"></div>
+      <div class="panel-header">
+        <span class="panel-title">Agenda</span>
+      </div>
+      <div class="agenda-quick-add">
+        <input id="agenda-quick-input" type="text" placeholder="＋ Add node to map…" autocomplete="off" />
+      </div>
+      <div id="agenda-list"></div>
+    </aside>
+
+  </div><!-- #app -->
+
+  <!-- NODE DETAIL MODAL -->
+  <div id="node-modal" class="modal-backdrop hidden">
+    <div class="modal modal--node">
+      <div class="modal-header">
+        <span class="panel-title">Node</span>
+        <button id="btn-close-detail" class="icon-btn">✕</button>
+      </div>
+      <div id="detail-content">
+
+        <div class="detail-col">
+
+          <div class="field-group">
+            <label for="detail-title">Title</label>
+            <input id="detail-title" type="text" />
+          </div>
+
+          <div class="field-group">
+            <label>Status</label>
+            <div id="detail-status" class="status-buttons">
+              <button class="status-btn" data-status="">None</button>
+              <button class="status-btn status-started"  data-status="started">Started</button>
+              <button class="status-btn status-blocked"  data-status="blocked">Blocked</button>
+              <button class="status-btn status-paused"   data-status="paused">Paused</button>
+              <button class="status-btn status-resolved" data-status="resolved">Resolved</button>
+            </div>
+            <button id="btn-hide-node"   class="btn-text-link hidden">Hide node from map</button>
+            <button id="btn-unhide-node" class="btn-text-link hidden">↩ Unhide node</button>
+          </div>
+
+          <div class="field-group">
+            <label>Colour</label>
+            <div class="color-row">
+              <input id="detail-color" type="color" title="Node colour override" />
+              <button id="btn-clear-color" class="inherit-due-btn" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="detail-priority">Priority</label>
+            <select id="detail-priority">
+              <option value="">— none —</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="detail-due">Due date</label>
+            <div class="due-row">
+              <input id="detail-due" type="date" />
+              <button id="btn-inherit-due" class="inherit-due-btn" title="Use parent's due date" type="button">Inherit from parent</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Recurrence</label>
+            <button id="btn-add-recur">＋ Add recurrence</button>
+            <div id="detail-recur-controls" class="hidden">
+              <select id="detail-recur-type">
+                <option value="fixed">Fixed schedule</option>
+                <option value="completion">Offset from completion</option>
+              </select>
+              <div class="recur-interval-row">
+                <span class="cal-sub-label">Every</span>
+                <input id="detail-recur-interval" type="number" min="1" max="999" value="1" />
+                <select id="detail-recur-unit">
+                  <option value="hours">hours</option>
+                  <option value="days">days</option>
+                  <option value="weeks">weeks</option>
+                  <option value="months">months</option>
+                </select>
+              </div>
+              <p class="field-hint">On completion, this node hides until the next instance is due.</p>
+              <button id="btn-remove-recur" class="btn-text-link">Remove recurrence</button>
+            </div>
+            <div id="detail-recur-waiting" class="hidden">
+              <p class="field-hint">⏳ Waiting — next due <strong id="detail-recur-next-date"></strong></p>
+              <button id="btn-undo-recur-complete" class="btn-text-link">Undo completion — show now</button>
+            </div>
+          </div>
+
+          <div class="field-group hidden" id="detail-calendar-fields">
+            <label>Calendar event</label>
+            <div class="cal-datetime-row">
+              <span class="cal-sub-label">Start</span>
+              <input id="detail-cal-start" type="datetime-local" />
+            </div>
+            <div class="cal-datetime-row">
+              <span class="cal-sub-label">End</span>
+              <input id="detail-cal-end" type="datetime-local" />
+            </div>
+            <p class="field-hint">Disappears from the map after the end time.</p>
+          </div>
+
+        </div><!-- .detail-col -->
+
+        <div class="detail-col">
+
+          <div class="field-group">
+            <label for="detail-notes">Notes</label>
+            <textarea id="detail-notes" rows="5"></textarea>
+          </div>
+
+          <div class="field-group">
+            <label>Tags</label>
+            <div id="detail-tags-container">
+              <div id="detail-tags-pills"></div>
+              <input id="detail-tag-input" type="text" placeholder="Add tag, press Enter" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Attachments</label>
+            <div id="detail-attachments-list"></div>
+            <div class="attachment-add-row">
+              <input id="attach-url-input" type="url" placeholder="https://…" />
+              <button id="btn-attach-url">Add URL</button>
+            </div>
+            <div class="attachment-add-row">
+              <button id="btn-attach-file">Add File…</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Cross-map links</label>
+            <div id="detail-crosslinks-list"></div>
+            <button id="btn-add-crosslink">＋ Link to another map</button>
+          </div>
+
+          <div class="field-group">
+            <label>Related nodes</label>
+            <div id="detail-relatedlinks-list"></div>
+            <button id="btn-add-relatedlink">＋ Relate to a node on this map</button>
+          </div>
+
+        </div><!-- .detail-col -->
+
+      </div>
+      <div class="modal-footer">
+        <button id="btn-done-node">Done</button>
+        <button id="btn-delete-node" class="danger-btn">Delete node</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RELATED LINK MODAL -->
+  <div id="relatedlink-modal" class="modal-backdrop hidden">
+    <div class="modal modal--small">
+      <div class="modal-header">
+        <span class="panel-title">Relate to node</span>
+        <button class="icon-btn modal-close">✕</button>
+      </div>
+      <div id="relatedlink-modal-body">
+        <div class="field-group">
+          <label for="relatedlink-search">Search nodes</label>
+          <input id="relatedlink-search" type="text" placeholder="Type to filter…" autocomplete="off" />
+          <div id="relatedlink-node-list" class="node-picker-list"></div>
+        </div>
+        <div class="field-group">
+          <label for="relatedlink-label-input">Relationship label <span class="field-optional">(optional)</span></label>
+          <input id="relatedlink-label-input" type="text" placeholder="e.g. depends on, blocks, related to…" autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-relatedlink-confirm">Add link</button>
+        <button class="modal-close">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal modal--settings">
+      <div class="modal-header">
+        <span class="panel-title">Settings</span>
+        <button class="icon-btn modal-close">✕</button>
+      </div>
+
+      <div class="settings-tabs">
+        <button class="settings-tab active" data-tab="interface">Interface</button>
+        <button class="settings-tab" data-tab="data">Data &amp; Maps</button>
+        <button class="settings-tab" data-tab="integrations">Integrations</button>
+      </div>
+
+      <div class="settings-body">
+
+        <!-- INTERFACE TAB -->
+        <div class="settings-panel" id="settings-panel-interface">
+          <div class="settings-section">
+            <div class="settings-section-title">Appearance</div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-font-size">Font size</label>
+              <div class="settings-control">
+                <select id="settings-font-size">
+                  <option value="small">Small (12px)</option>
+                  <option value="medium">Medium (14px)</option>
+                  <option value="large">Large (16px)</option>
+                </select>
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-label-length">Node label length</label>
+              <div class="settings-control settings-slider-row">
+                <input id="settings-label-length" type="range" min="10" max="60" step="1" value="26" />
+                <span id="settings-label-length-display" class="settings-slider-val">26 chars</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Behaviour</div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-autosave">Auto-save delay</label>
+              <div class="settings-control settings-slider-row">
+                <input id="settings-autosave" type="range" min="500" max="5000" step="100" value="1200" />
+                <span id="settings-autosave-display" class="settings-slider-val">1200ms</span>
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-default-node-text">Default new node text</label>
+              <div class="settings-control">
+                <input id="settings-default-node-text" type="text" placeholder="New thought" />
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label">Confirm before delete</label>
+              <div class="settings-control">
+                <label class="settings-toggle">
+                  <input id="settings-confirm-delete" type="checkbox" checked />
+                  <span class="settings-toggle-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label">Auto-fit on map switch</label>
+              <div class="settings-control">
+                <label class="settings-toggle">
+                  <input id="settings-auto-fit" type="checkbox" />
+                  <span class="settings-toggle-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Panels</div>
+            <div class="settings-row">
+              <label class="settings-label">Show agenda panel</label>
+              <div class="settings-control">
+                <label class="settings-toggle">
+                  <input id="settings-show-agenda" type="checkbox" checked />
+                  <span class="settings-toggle-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label">Show Tasks section</label>
+              <div class="settings-control">
+                <label class="settings-toggle">
+                  <input id="settings-show-tasks" type="checkbox" checked />
+                  <span class="settings-toggle-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label">Show Recent section</label>
+              <div class="settings-control">
+                <label class="settings-toggle">
+                  <input id="settings-show-recent" type="checkbox" checked />
+                  <span class="settings-toggle-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">History</div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-max-recent">Max recent items</label>
+              <div class="settings-control">
+                <select id="settings-max-recent">
+                  <option value="4">4</option>
+                  <option value="8">8</option>
+                  <option value="12">12</option>
+                  <option value="16">16</option>
+                  <option value="24">24</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DATA & MAPS TAB -->
+        <div class="settings-panel hidden" id="settings-panel-data">
+          <div class="settings-section">
+            <div class="settings-section-title">Maps</div>
+            <div id="settings-maps-list" class="settings-maps-list"></div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Cross-map Links <span id="settings-broken-count" class="settings-broken-count"></span></div>
+            <p class="settings-description">Find and remove links pointing to maps or nodes that no longer exist.</p>
+            <div class="settings-action-row">
+              <button id="btn-scan-broken-links" class="settings-btn">Scan for broken links</button>
+              <button id="btn-fix-broken-links" class="settings-btn settings-btn--danger hidden">Remove all broken links</button>
+            </div>
+            <div id="settings-broken-links-result"></div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Clear Old Maps</div>
+            <p class="settings-description">Find and permanently remove maps that have not been updated recently. The currently active map is always excluded.</p>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-old-maps-days">Not updated in</label>
+              <div class="settings-control">
+                <select id="settings-old-maps-days">
+                  <option value="30">30 days</option>
+                  <option value="60">60 days</option>
+                  <option value="90">90 days</option>
+                  <option value="180">6 months</option>
+                  <option value="365">1 year</option>
+                </select>
+              </div>
+            </div>
+            <div class="settings-action-row">
+              <button id="btn-scan-old-maps" class="settings-btn">Find old maps</button>
+              <button id="btn-delete-old-maps" class="settings-btn settings-btn--danger hidden">Delete all listed</button>
+            </div>
+            <div id="settings-old-maps-result"></div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Maintenance</div>
+            <div id="settings-data-feedback" class="settings-feedback"></div>
+            <div class="settings-action-row">
+              <button id="btn-clear-recent" class="settings-btn">Clear recently visited</button>
+              <button id="btn-clear-collapsed" class="settings-btn">Reset collapsed nodes</button>
+            </div>
+            <div class="settings-action-row">
+              <button id="btn-reset-sizes" class="settings-btn">Reset panel sizes</button>
+              <button id="btn-open-data-dir" class="settings-btn">Open data folder</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTEGRATIONS TAB -->
+        <div class="settings-panel hidden" id="settings-panel-integrations">
+          <div class="settings-section">
+            <div class="settings-section-title">Jira</div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-int-jira-url">URL</label>
+              <div class="settings-control">
+                <input id="settings-int-jira-url" type="url" placeholder="https://yourcompany.atlassian.net" />
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-int-jira-user">Username (email)</label>
+              <div class="settings-control">
+                <input id="settings-int-jira-user" type="text" placeholder="you@example.com" />
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-int-jira-token">API token</label>
+              <div class="settings-control">
+                <input id="settings-int-jira-token" type="password" placeholder="API token" />
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Google Calendar</div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-int-cal-url">ICS URL</label>
+              <div class="settings-control">
+                <input id="settings-int-cal-url" type="url" placeholder="https://calendar.google.com/…/basic.ics" />
+              </div>
+            </div>
+            <div class="settings-row">
+              <label class="settings-label" for="settings-int-cal-days">Lookahead</label>
+              <div class="settings-control">
+                <select id="settings-int-cal-days">
+                  <option value="7">7 days</option>
+                  <option value="14">14 days</option>
+                  <option value="30">30 days</option>
+                  <option value="60">60 days</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- .settings-body -->
+
+      <div class="modal-footer">
+        <button id="btn-settings-save" class="settings-btn settings-btn--primary">Save</button>
+        <button class="modal-close settings-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTEXT MENU -->
+  <div id="context-menu" class="hidden">
+    <ul>
+      <li id="ctx-add-child">Add Child</li>
+      <li id="ctx-add-sibling">Add Sibling</li>
+      <li id="ctx-add-calendar">📅 Add Calendar Event</li>
+      <li id="ctx-add-jira">Add Jira Issue…</li>
+      <li class="ctx-sep"></li>
+      <li id="ctx-add-crosslink">Link to Another Map…</li>
+      <li id="ctx-move-to">Move to…</li>
+      <li id="ctx-duplicate">Duplicate</li>
+      <li class="ctx-sep"></li>
+      <li id="ctx-delete" class="ctx-danger">Delete</li>
+    </ul>
+  </div>
+
+  <!-- NODE PICKER MODAL -->
+  <div id="node-picker-modal" class="modal-backdrop hidden">
+    <div class="modal modal--node-picker">
+      <div class="modal-header">
+        <span id="node-picker-title">Choose Parent Node</span>
+        <button class="icon-btn modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <input id="node-picker-search" type="search" placeholder="Search nodes…" autocomplete="off" />
+        <ul id="node-picker-list"></ul>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-node-picker-confirm" disabled>Select</button>
+        <button class="modal-close">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JIRA SEARCH MODAL -->
+  <div id="jira-search-modal" class="modal-backdrop hidden">
+    <div class="modal modal--jira-search">
+      <div class="modal-header">
+        <span>Add Jira Issue</span>
+        <button class="icon-btn modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <input id="jira-search-input" type="search" placeholder="KEY-123 or search text…" autocomplete="off" />
+        <p id="jira-search-status" class="jira-search-status"></p>
+        <ul id="jira-search-list" class="jira-search-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- CROSS-MAP LINK MODAL -->
+  <div id="crosslink-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Link to Another Map</span>
+        <button class="icon-btn modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <label for="crosslink-map-select">Map</label>
+        <select id="crosslink-map-select"></select>
+        <label for="crosslink-node-select">Node</label>
+        <select id="crosslink-node-select"></select>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-crosslink-confirm">Add Link</button>
+        <button class="modal-close">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW MAP MODAL -->
+  <div id="new-map-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <span>New Map</span>
+        <button class="icon-btn modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <label for="new-map-name">Map name</label>
+        <input id="new-map-name" type="text" placeholder="e.g. Personal" />
+      </div>
+      <div class="modal-footer">
+        <button id="btn-new-map-confirm">Create</button>
+        <button class="modal-close">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEYBOARD SHORTCUTS MODAL -->
+  <div id="shortcuts-modal" class="modal-backdrop hidden">
+    <div class="modal modal--shortcuts">
+      <div class="modal-header">
+        <h2>Keyboard Shortcuts</h2>
+        <button class="icon-btn modal-close">✕</button>
+      </div>
+      <div class="modal-body shortcuts-body">
+        <div class="shortcuts-section">
+          <h3>Navigation</h3>
+          <table class="shortcuts-table">
+            <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Navigate the tree</td></tr>
+            <tr><td><kbd>Enter</kbd></td><td>Open detail panel for selected node</td></tr>
+            <tr><td><kbd>Escape</kbd></td><td>Deselect node / close menu</td></tr>
+          </table>
+        </div>
+        <div class="shortcuts-section">
+          <h3>Editing</h3>
+          <table class="shortcuts-table">
+            <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Add child to selected node</td></tr>
+            <tr><td><kbd>Tab</kbd></td><td>Add child to selected node</td></tr>
+            <tr><td><kbd>Delete</kbd></td><td>Delete selected node</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>click</kbd></td><td>Collapse / expand node</td></tr>
+          </table>
+        </div>
+        <div class="shortcuts-section">
+          <h3>App</h3>
+          <table class="shortcuts-table">
+            <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Force save</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Focus search</td></tr>
+            <tr><td><kbd>?</kbd></td><td>Show this help</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONBOARDING MODAL -->
+  <div id="onboarding-modal" class="modal-backdrop hidden">
+    <div class="modal modal--onboarding">
+      <div class="ob-header">
+        <span class="ob-brand">ABrain</span>
+        <div id="ob-progress" class="ob-progress"></div>
+      </div>
+      <div id="ob-body" class="ob-body"></div>
+      <div id="ob-footer" class="ob-footer"></div>
+    </div>
+  </div>
+
+  <!-- Capacitor bridge (injected by native shell) -->
+  <script src="capacitor.js"></script>
+  <!-- Android platform API (replaces window.pywebview.api) -->
+  <script src="js/android-api.js"></script>
+
+  <!-- Scripts — order matters: d3 first, then state, then modules -->
+  <script src="js/d3.min.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/maps.js"></script>
+  <script src="js/mindmap.js"></script>
+  <script src="js/detail.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/jira-search.js"></script>
+  <script src="js/agenda.js"></script>
+  <script src="js/resizer.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/onboarding.js"></script>
+  <script src="js/bridge.js"></script>
+
+  <!-- Android mobile-specific UI wiring -->
+  <script>
+    // Sidebar hamburger toggle
+    (function() {
+      const sidebar  = document.getElementById("sidebar");
+      const toggleBtn = document.getElementById("btn-sidebar-toggle");
+      if (!toggleBtn || !sidebar) return;
+
+      // Create dim overlay dynamically
+      const overlay = document.createElement("div");
+      overlay.id = "sidebar-overlay";
+      document.body.appendChild(overlay);
+
+      function openSidebar() {
+        sidebar.classList.add("sidebar--open");
+        overlay.classList.add("active");
+      }
+      function closeSidebar() {
+        sidebar.classList.remove("sidebar--open");
+        overlay.classList.remove("active");
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        sidebar.classList.contains("sidebar--open") ? closeSidebar() : openSidebar();
+      });
+      overlay.addEventListener("click", closeSidebar);
+
+      // Close sidebar when a map is switched
+      document.getElementById("map-list").addEventListener("click", () => {
+        setTimeout(closeSidebar, 150);
+      });
+    })();
+
+    // Long-press context menu on mindmap nodes (touches fire as pointer events in D3)
+    (function() {
+      let _lpTimer = null;
+      const SVG_EL = document.getElementById("mindmap-svg");
+      if (!SVG_EL) return;
+
+      SVG_EL.addEventListener("touchstart", e => {
+        if (e.touches.length !== 1) { clearTimeout(_lpTimer); return; }
+        const touch = e.touches[0];
+        _lpTimer = setTimeout(() => {
+          // Find if a node circle was touched
+          const el = document.elementFromPoint(touch.clientX, touch.clientY);
+          if (!el) return;
+          const nodeG = el.closest("[data-node-id]");
+          if (!nodeG) return;
+          const nodeId = nodeG.dataset.nodeId;
+          if (nodeId) {
+            e.preventDefault();
+            ContextMenu.show(touch.clientX, touch.clientY, nodeId);
+          }
+        }, 550);
+      }, { passive: true });
+
+      SVG_EL.addEventListener("touchend",   () => clearTimeout(_lpTimer), { passive: true });
+      SVG_EL.addEventListener("touchmove",  () => clearTimeout(_lpTimer), { passive: true });
+    })();
+  </script>
+
+</body>
+</html>

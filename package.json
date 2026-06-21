@@ -1,0 +1,22 @@
+{
+  "name": "abrain-android",
+  "version": "1.0.0",
+  "description": "ABrain mind-mapping app — Android",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve www -l 3737",
+    "sync": "cap sync",
+    "open": "cap open android",
+    "build": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/browser": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
